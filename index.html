@@ -1,0 +1,2652 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IG 爆紅店家 Google 地圖 · Muse API 整合</title>
+  <meta name="description" content="串接 Mate Muse API 自動收集 IG 爆紅店家資料，左側直接使用 Google 地圖標記定位，右側呈現貼文來源、地址、Google 評分與店家介紹。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23C84B31'/%3E%3Cpath d='M16 7a7 7 0 0 0-7 7c0 5.2 7 11 7 11s7-5.8 7-11a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z' fill='%23fff'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-canvas: #FAF8F5;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F3EFE9;
+      --bg-hover: #F7F3ED;
+      --ink-primary: #1C1917;
+      --ink-secondary: #57534E;
+      --ink-muted: #8A8178;
+      --border-hairline: #E8E1D8;
+      --border-strong: #D6CCC0;
+      --accent-terracotta: #C84B31;
+      --accent-terracotta-dark: #A63B24;
+      --accent-terracotta-soft: #FDF1EE;
+      --accent-amber: #D98A1A;
+      --accent-amber-soft: #FEF6E7;
+      --accent-emerald: #1F7A5A;
+      --accent-emerald-soft: #EBF7F2;
+      --google-blue: #1A73E8;
+      --shadow-xs: 0 1px 2px rgba(28, 25, 23, 0.04);
+      --shadow-sm: 0 2px 8px rgba(28, 25, 23, 0.06), 0 1px 2px rgba(28, 25, 23, 0.04);
+      --shadow-md: 0 10px 28px rgba(28, 25, 23, 0.10), 0 2px 6px rgba(28, 25, 23, 0.05);
+      --shadow-lg: 0 20px 50px rgba(28, 25, 23, 0.16);
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --radius-pill: 999px;
+      --header-height: 60px;
+      --font-sans: 'Plus Jakarta Sans', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+      --transition-smooth: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* ==================== TOP HEADER ==================== */
+    .topbar {
+      height: var(--header-height);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: relative;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent-terracotta);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(200, 75, 49, 0.28);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-subtitle {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .sync-dot.local {
+      background: var(--accent-amber);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast), color var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      border-color: var(--border-hairline);
+      color: var(--ink-primary);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--accent-terracotta);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(200, 75, 49, 0.24);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-terracotta-dark);
+    }
+
+    .btn-sm {
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    /* ==================== MOBILE VIEW SWITCHER ==================== */
+    .mobile-switcher {
+      display: none;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 8px 16px;
+      gap: 8px;
+    }
+
+    .mobile-switcher button {
+      flex: 1;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .mobile-switcher button.active {
+      background: var(--ink-primary);
+      border-color: var(--ink-primary);
+      color: #fff;
+    }
+
+    /* ==================== SPLIT WORKSPACE ==================== */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 52fr) minmax(380px, 48fr);
+      height: calc(100vh - var(--header-height));
+      overflow: hidden;
+    }
+
+    /* ==================== LEFT: GOOGLE MAPS PANE ==================== */
+    .map-pane {
+      position: relative;
+      height: 100%;
+      background: #E8E4DC;
+      border-right: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Google Maps Status + Quick Pin Switcher Strip */
+    .gmaps-top-strip {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .gmaps-strip-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .gmaps-engine-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .gmaps-mode-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-emerald-soft);
+      color: var(--accent-emerald);
+    }
+
+    .gmaps-mode-pill.embed {
+      background: #E8F0FE;
+      color: var(--google-blue);
+    }
+
+    .gmaps-strip-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .pin-quick-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .pin-quick-bar::-webkit-scrollbar { display: none; }
+
+    .pin-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--transition-fast);
+      flex-shrink: 0;
+    }
+
+    .pin-chip:hover {
+      border-color: var(--accent-terracotta);
+      background: var(--accent-terracotta-soft);
+    }
+
+    .pin-chip.active {
+      background: var(--accent-terracotta);
+      border-color: var(--accent-terracotta);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(200, 75, 49, 0.25);
+    }
+
+    .pin-chip .chip-star {
+      color: var(--accent-amber);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .pin-chip.active .chip-star {
+      color: #FDE68A;
+    }
+
+    .map-canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+
+    #google-map,
+    #google-embed-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #google-map { display: none; }
+
+    #google-embed-frame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    /* Floating Selected Store Dock */
+    .map-active-dock {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 16px;
+      z-index: 30;
+      max-width: 430px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(28, 25, 23, 0.10);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: opacity var(--transition-smooth), transform var(--transition-smooth);
+    }
+
+    .map-active-dock.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px);
+    }
+
+    .dock-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      background: var(--bg-subtle);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      color: var(--accent-terracotta);
+      font-size: 18px;
+      overflow: hidden;
+    }
+
+    .dock-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .dock-info { flex: 1; min-width: 0; }
+
+    .dock-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dock-name {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-rating {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #9A5B06;
+      background: var(--accent-amber-soft);
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .dock-addr {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .dock-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-terracotta);
+    }
+
+    .dock-link:hover { text-decoration: underline; }
+
+    .dock-close {
+      align-self: flex-start;
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+
+    .dock-close:hover {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+
+    /* Google InfoWindow Content */
+    .gm-iw-card {
+      font-family: var(--font-sans);
+      max-width: 250px;
+      padding: 2px 2px 4px;
+      color: var(--ink-primary);
+    }
+
+    .gm-iw-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .gm-iw-meta {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-bottom: 5px;
+    }
+
+    .gm-iw-addr {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    .gm-iw-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .gm-iw-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--accent-terracotta-soft);
+      color: var(--accent-terracotta);
+    }
+
+    /* ==================== RIGHT: DIRECTORY PANE ==================== */
+    .directory-pane {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-canvas);
+      overflow: hidden;
+    }
+
+    .directory-controls {
+      padding: 16px 22px 14px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+      flex-shrink: 0;
+    }
+
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 34px 0 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .search-input:focus {
+      background: var(--bg-surface);
+      border-color: var(--accent-terracotta);
+      box-shadow: 0 0 0 3px rgba(200, 75, 49, 0.10);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: none;
+      place-items: center;
+    }
+
+    .search-clear.visible { display: grid; }
+
+    .sort-select {
+      height: 38px;
+      padding: 0 28px 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .category-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .category-pills::-webkit-scrollbar { display: none; }
+
+    .pill {
+      height: 29px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--transition-fast);
+    }
+
+    .pill:hover {
+      border-color: var(--border-strong);
+      color: var(--ink-primary);
+    }
+
+    .pill.active {
+      background: var(--ink-primary);
+      border-color: var(--ink-primary);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .result-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .store-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 22px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+
+    .store-list::-webkit-scrollbar { width: 6px; }
+    .store-list::-webkit-scrollbar-thumb {
+      background: #D8CFC4;
+      border-radius: 99px;
+    }
+
+    /* ==================== STORE CARD ==================== */
+    .store-card {
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-xs);
+      transition: transform var(--transition-smooth), box-shadow var(--transition-smooth), border-color var(--transition-smooth);
+      cursor: pointer;
+    }
+
+    .store-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+      border-color: var(--border-strong);
+    }
+
+    .store-card.active {
+      border-color: var(--accent-terracotta);
+      box-shadow: 0 0 0 2px rgba(200, 75, 49, 0.14), var(--shadow-md);
+    }
+
+    .store-card-media {
+      position: relative;
+      height: 176px;
+      background: linear-gradient(135deg, #EFE9E0 0%, #E3D8CA 100%);
+      overflow: hidden;
+    }
+
+    .store-card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .store-card:hover .store-card-media img { transform: scale(1.03); }
+
+    .store-card-monogram {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: radial-gradient(circle at 25% 20%, #F5EFE6, #E7DDD0);
+    }
+
+    .store-card-monogram-letter {
+      font-size: 38px;
+      font-weight: 700;
+      color: var(--accent-terracotta);
+      opacity: 0.85;
+    }
+
+    .media-badges {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .cat-tag {
+      background: rgba(28, 25, 23, 0.78);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .source-tag {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      color: var(--ink-primary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+    }
+
+    .store-card-body { padding: 16px 18px; }
+
+    .card-top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .store-name {
+      font-size: 17.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.3;
+    }
+
+    .google-rating-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+
+    .rating-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--accent-amber-soft);
+      border: 1px solid rgba(217, 138, 26, 0.22);
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #9A5B06;
+    }
+
+    .rating-pill .star-icon { color: var(--accent-amber); }
+
+    .review-count {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .meta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 11px 13px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: 11px;
+      margin-bottom: 13px;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .meta-icon {
+      width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .meta-icon.ig { color: #C13584; }
+    .meta-icon.pin { color: var(--accent-terracotta); }
+
+    .meta-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-right: 6px;
+    }
+
+    .meta-content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ig-author { font-weight: 600; }
+    .ig-likes { font-size: 11.5px; color: var(--ink-muted); margin-left: 6px; }
+
+    .inline-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-terracotta);
+      white-space: nowrap;
+    }
+
+    .inline-link:hover { text-decoration: underline; }
+
+    .copy-mini-btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .copy-mini-btn:hover {
+      background: var(--border-hairline);
+      color: var(--ink-primary);
+    }
+
+    .ig-quote {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      border-left: 2.5px solid var(--border-strong);
+      padding-left: 10px;
+      margin-bottom: 10px;
+      line-height: 1.55;
+      font-style: italic;
+    }
+
+    .store-desc-heading {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .store-description {
+      font-size: 13.5px;
+      line-height: 1.68;
+      color: var(--ink-secondary);
+      margin-bottom: 12px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .tag-chip {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: var(--bg-subtle);
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .card-footer-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .locate-btn {
+      background: var(--accent-terracotta-soft);
+      color: var(--accent-terracotta);
+      border: 1px solid rgba(200, 75, 49, 0.22);
+    }
+
+    .locate-btn:hover {
+      background: var(--accent-terracotta);
+      color: #fff;
+      border-color: var(--accent-terracotta);
+    }
+
+    .delete-btn {
+      color: var(--ink-muted);
+      border: 1px solid transparent;
+      background: transparent;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .delete-btn:hover {
+      background: #FEE2E2;
+      color: #B91C1C;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 52px 24px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+    }
+
+    .empty-state h3 { font-size: 16px; margin-bottom: 6px; }
+    .empty-state p { font-size: 13.5px; color: var(--ink-muted); margin-bottom: 16px; line-height: 1.6; }
+
+    /* ==================== MODALS ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 25, 23, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title { font-size: 17px; font-weight: 700; }
+    .modal-subtitle { font-size: 12.5px; color: var(--ink-muted); margin-top: 2px; }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 0;
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .modal-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 10px 22px 0;
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+    }
+
+    .modal-tab {
+      padding: 9px 14px;
+      border: 0;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+
+    .modal-tab.active {
+      color: var(--accent-terracotta);
+      border-bottom-color: var(--accent-terracotta);
+    }
+
+    .modal-body {
+      padding: 20px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-pane { display: none; flex-direction: column; gap: 14px; }
+    .tab-pane.active { display: flex; }
+
+    .code-block {
+      background: #1E1B18;
+      color: #F5F1EB;
+      border-radius: 10px;
+      padding: 13px 15px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+
+    .code-block pre { margin: 0; white-space: pre-wrap; word-break: break-all; }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .endpoint-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 13px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .method-badge {
+      background: var(--accent-emerald-soft);
+      color: var(--accent-emerald);
+      font-weight: 700;
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 5px;
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-field { display: flex; flex-direction: column; gap: 5px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { font-size: 12.5px; font-weight: 600; color: var(--ink-secondary); }
+
+    .form-field input,
+    .form-field textarea {
+      border: 1px solid var(--border-hairline);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 13.5px;
+      background: var(--bg-canvas);
+      outline: none;
+    }
+
+    .form-field input:focus,
+    .form-field textarea:focus {
+      border-color: var(--accent-terracotta);
+      background: #fff;
+    }
+
+    .json-editor {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      min-height: 220px;
+      background: #1E1B18 !important;
+      color: #F5F1EB !important;
+      border-color: #38322C !important;
+    }
+
+    .helper-note {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+
+    .schema-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .schema-table th, .schema-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border-hairline); }
+    .schema-table th { font-weight: 700; color: var(--ink-secondary); background: var(--bg-canvas); }
+    .schema-table code { font-family: var(--font-mono); font-size: 11.5px; background: var(--bg-subtle); padding: 2px 5px; border-radius: 4px; }
+
+    /* ==================== TOAST ==================== */
+    .toast-stack {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 1200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--ink-primary);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      pointer-events: auto;
+    }
+
+    .toast.success { border-left: 3px solid #34D399; }
+    .toast.error { border-left: 3px solid #F87171; }
+
+    /* ==================== RESPONSIVE ==================== */
+    @media (max-width: 960px) {
+      .mobile-switcher { display: flex; }
+      .workspace {
+        grid-template-columns: 1fr;
+        height: calc(100vh - var(--header-height) - 53px);
+      }
+      .workspace[data-mobile-view="list"] .map-pane { display: none; }
+      .workspace[data-mobile-view="map"] .directory-pane { display: none; }
+      .topbar { padding: 0 14px; }
+      .brand-subtitle, .btn-label-hide-sm { display: none; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1 class="brand-title">IG 爆紅店家 Google 地圖</h1>
+        <div class="brand-subtitle">
+          <span class="sync-dot" id="sync-status-dot"></span>
+          <span id="sync-status-text">連線檢查中…</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-secondary" id="btn-google-settings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+        <span class="btn-label-hide-sm" id="gmaps-btn-label">Google Maps API Key</span>
+      </button>
+
+      <button type="button" class="btn btn-primary" id="btn-open-muse-modal">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/>
+        </svg>
+        <span>Muse API 串接</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Switcher -->
+  <nav class="mobile-switcher" aria-label="檢視切換">
+    <button type="button" id="mobile-tab-map" class="active">左側 Google 地圖</button>
+    <button type="button" id="mobile-tab-list">右側店家資訊</button>
+  </nav>
+
+  <!-- ==================== MAIN SPLIT WORKSPACE ==================== -->
+  <main class="workspace" id="workspace" data-mobile-view="map">
+
+    <!-- LEFT HALF: 100% OFFICIAL GOOGLE MAPS -->
+    <section class="map-pane" aria-label="Google 地圖定位區">
+      <div class="gmaps-top-strip">
+        <div class="gmaps-strip-header">
+          <div class="gmaps-engine-badge">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#EA4335"/>
+              <circle cx="12" cy="9" r="2.6" fill="#FFFFFF"/>
+            </svg>
+            <span>Google Maps</span>
+            <span class="gmaps-mode-pill embed" id="gmaps-mode-pill">Google 地圖即時定位</span>
+          </div>
+
+          <div class="gmaps-strip-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-fit-bounds" style="display:none;">顯示全部標記</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-unlock-multipin">多點同時插針設定</button>
+          </div>
+        </div>
+
+        <!-- Clickable Pin Chips synchronized with Google Maps -->
+        <div class="pin-quick-bar" id="pin-quick-bar" aria-label="店家標記快速定位列"></div>
+      </div>
+
+      <div class="map-canvas-wrap">
+        <!-- Native Google Maps JavaScript API container (active when API Key is provided) -->
+        <div id="google-map" aria-label="Google Maps JS 多點標記地圖"></div>
+
+        <!-- Official Keyless Google Maps Embed (active immediately out of the box) -->
+        <div id="google-embed-container" aria-label="Google 地圖官方定位">
+          <iframe
+            id="google-embed-frame"
+            loading="eager"
+            allowfullscreen
+            referrerpolicy="no-referrer-when-downgrade"
+            title="Google 地圖店家定位">
+          </iframe>
+        </div>
+
+        <!-- Floating Active Store Dock -->
+        <aside class="map-active-dock hidden" id="map-active-dock" aria-live="polite">
+          <div class="dock-thumb" id="dock-thumb"></div>
+          <div class="dock-info">
+            <div class="dock-header">
+              <div class="dock-name" id="dock-name">—</div>
+              <div class="dock-rating" id="dock-rating">★ —</div>
+            </div>
+            <div class="dock-addr" id="dock-addr">—</div>
+            <div class="dock-actions">
+              <a href="#" target="_blank" rel="noopener noreferrer" class="dock-link" id="dock-gmaps-link">開啟 Google 地圖導航 ↗</a>
+              <span style="color: var(--border-strong);">·</span>
+              <a href="#" target="_blank" rel="noopener noreferrer" class="dock-link" id="dock-ig-link">IG 貼文來源 ↗</a>
+            </div>
+          </div>
+          <button type="button" class="dock-close" id="dock-close-btn" aria-label="收合">✕</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- RIGHT HALF: VIRAL IG STORE DIRECTORY -->
+    <section class="directory-pane" aria-label="IG 爆紅店家資訊列表">
+      <div class="directory-controls">
+        <div class="search-row">
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="search-input" class="search-input" placeholder="搜尋店名、地址、IG 帳號或關鍵字…" autocomplete="off" />
+            <button type="button" id="search-clear" class="search-clear" aria-label="清除搜尋">✕</button>
+          </div>
+          <select id="sort-select" class="sort-select" aria-label="排序方式">
+            <option value="newest">最新收錄</option>
+            <option value="rating">Google 評分最高</option>
+            <option value="reviews">評論數最多</option>
+          </select>
+        </div>
+
+        <div class="filter-bar">
+          <div class="category-pills" id="category-pills" role="tablist" aria-label="店家分類"></div>
+          <div class="result-meta" id="result-meta">共 0 間店家</div>
+        </div>
+      </div>
+
+      <div class="store-list" id="store-list"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: MUSE API & SIMULATOR ==================== -->
+  <div class="modal-backdrop" id="muse-modal" role="dialog" aria-modal="true" aria-labelledby="muse-modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="muse-modal-title">Mate Muse API 串接與測試</h2>
+          <p class="modal-subtitle">將 Muse 抓到的 IG 爆紅店家自動同步到 Google 地圖標記與右側資訊卡</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="muse-modal" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab active" data-tab="tab-api-docs">API 串接規格</button>
+        <button type="button" class="modal-tab" data-tab="tab-muse-sim">模擬 Muse 推送</button>
+        <button type="button" class="modal-tab" data-tab="tab-manual-add">手動新增店家</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="tab-pane active" id="tab-api-docs">
+          <div class="helper-note">
+            支援 <strong>REST Webhook API</strong>（搭配 <code>node server.js</code>）與 <strong>前端 JS API</strong>（<code>window.MuseAPI</code> / <code>postMessage</code>），中英文欄位自動相容，並支援依據店家地址自動解析 Google 地圖座標插針。
+          </div>
+
+          <div>
+            <div class="code-header">
+              <span>Muse Webhook 端點（支援單筆與批次陣列）</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-endpoint">複製端點</button>
+            </div>
+            <div class="endpoint-pill">
+              <span class="method-badge">POST</span>
+              <span id="endpoint-url-display" style="overflow:hidden;text-overflow:ellipsis;"></span>
+            </div>
+          </div>
+
+          <div>
+            <div class="code-header">
+              <span>cURL 推送範例</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-curl">複製指令</button>
+            </div>
+            <div class="code-block"><pre id="curl-example-code"></pre></div>
+          </div>
+
+          <div>
+            <div class="code-header"><span>欄位對照表（中英相容）</span></div>
+            <table class="schema-table">
+              <thead>
+                <tr><th>欄位</th><th>別名</th><th>說明</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>name</code> *</td><td><code>店名</code>、<code>店家名稱</code></td><td>店家名稱（必填）</td></tr>
+                <tr><td><code>address</code> *</td><td><code>地址</code>、<code>店家地址</code></td><td>完整地址，自動於 Google 地圖插針定位（必填）</td></tr>
+                <tr><td><code>igUrl</code></td><td><code>貼文來源</code>、<code>ig_url</code></td><td>Instagram 原貼文連結</td></tr>
+                <tr><td><code>igAuthor</code></td><td><code>IG帳號</code>、<code>author</code></td><td>IG 帳號（如 <code>@foodie.tw</code>）</td></tr>
+                <tr><td><code>googleRating</code></td><td><code>google評分</code>、<code>rating</code></td><td>Google 評分（0–5）</td></tr>
+                <tr><td><code>googleReviewCount</code></td><td><code>評論數</code>、<code>reviews</code></td><td>Google 評論數</td></tr>
+                <tr><td><code>description</code></td><td><code>店家介紹</code>、<code>intro</code></td><td>店家亮點與詳細介紹</td></tr>
+                <tr><td><code>lat</code> / <code>lng</code></td><td><code>緯度</code> / <code>經度</code></td><td>選填；未填時自動以地址定位</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="tab-muse-sim">
+          <div class="helper-note">
+            編輯下方 Muse JSON Payload 並送出，系統會立即新增店家卡片，並在左側 Google 地圖定位到該地址！
+          </div>
+          <div class="form-field full">
+            <label for="muse-json-input">Muse Webhook JSON Payload</label>
+            <textarea id="muse-json-input" class="json-editor"></textarea>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" id="btn-load-sample-payload">換一筆範例</button>
+            <button type="button" class="btn btn-primary" id="btn-send-muse-payload">模擬 Muse 推送至 Google 地圖</button>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="tab-manual-add">
+          <form id="manual-add-form" class="form-grid">
+            <div class="form-field">
+              <label for="f-name">店家名稱 *</label>
+              <input id="f-name" name="name" required placeholder="例如：好日珈琲店" />
+            </div>
+            <div class="form-field">
+              <label for="f-category">分類</label>
+              <input id="f-category" name="category" value="咖啡甜點" />
+            </div>
+            <div class="form-field full">
+              <label for="f-address">店家地址 *</label>
+              <input id="f-address" name="address" required placeholder="例如：台北市大安區永康街31巷12號" />
+            </div>
+            <div class="form-field">
+              <label for="f-igUrl">IG 貼文來源連結</label>
+              <input id="f-igUrl" name="igUrl" type="url" placeholder="https://www.instagram.com/p/..." />
+            </div>
+            <div class="form-field">
+              <label for="f-igAuthor">IG 創作者帳號</label>
+              <input id="f-igAuthor" name="igAuthor" placeholder="@taipei.foodie" />
+            </div>
+            <div class="form-field">
+              <label for="f-rating">Google 評分（0–5）</label>
+              <input id="f-rating" name="googleRating" type="number" step="0.1" min="0" max="5" placeholder="4.8" />
+            </div>
+            <div class="form-field">
+              <label for="f-reviews">Google 評論數</label>
+              <input id="f-reviews" name="googleReviewCount" type="number" min="0" placeholder="520" />
+            </div>
+            <div class="form-field full">
+              <label for="f-desc">店家介紹</label>
+              <textarea id="f-desc" name="description" rows="3" placeholder="整理 IG 貼文提到的必點招牌與特色…"></textarea>
+            </div>
+            <div class="form-field full">
+              <label for="f-image">封面圖片網址（選填）</label>
+              <input id="f-image" name="imageUrl" type="url" placeholder="https://..." />
+            </div>
+            <div class="form-field full" style="flex-direction:row;justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary" id="btn-submit-manual">加入並於 Google 地圖插針</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GOOGLE MAPS API KEY ==================== -->
+  <div class="modal-backdrop" id="gmaps-modal" role="dialog" aria-modal="true" aria-labelledby="gmaps-modal-title">
+    <div class="modal-panel" style="max-width: 540px;">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="gmaps-modal-title">Google Maps API Key 設定</h2>
+          <p class="modal-subtitle">無金鑰即可使用官方 Google 地圖定位；填入 API Key 即可在同一張 Google 地圖上同時插滿所有店家標記</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="gmaps-modal" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-field">
+          <label for="input-gmaps-key">Google Maps JavaScript API Key</label>
+          <input type="text" id="input-gmaps-key" placeholder="貼上 AIzaSy... 開啟原生 Google 地圖多點同時插針" autocomplete="off" />
+        </div>
+        <div class="form-field">
+          <label for="input-api-base">後端 Muse API 伺服器位址（選填）</label>
+          <input type="url" id="input-api-base" placeholder="預設自動偵測同源伺服器，例如 http://localhost:3000" />
+        </div>
+        <div class="helper-note">
+          <strong>如何啟用 Google 地圖多點同時插針？</strong><br />
+          1. 前往 Google Cloud Console 啟用 <strong>Maps JavaScript API</strong> 與 <strong>Geocoding API</strong>。<br />
+          2. 貼上 API Key 並儲存（僅存於你的瀏覽器 <code>localStorage</code>，也可透過網址參數 <code>?gmaps_key=你的金鑰</code> 帶入）。<br />
+          3. 未填金鑰時，左側仍會直接顯示官方 <strong>Google 地圖</strong>，點擊任一標記標籤或右側店家即可立即切換定位。
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:10px;">
+          <button type="button" class="btn btn-secondary" id="btn-clear-gmaps-key">清除金鑰（使用免金鑰 Google 地圖）</button>
+          <button type="button" class="btn btn-primary" id="btn-save-settings">儲存並啟用</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const DEFAULT_SEED_STORES = [
+        {
+          id: 'store-mori-cafe',
+          name: '森日茶室 Mori Cafe',
+          category: '咖啡甜點',
+          address: '台北市大安區永康街31巷12號',
+          lat: 25.0315,
+          lng: 121.5299,
+          googleRating: 4.8,
+          googleReviewCount: 1248,
+          googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E5%B8%82%E5%A4%A7%E5%AE%89%E5%8D%80%E6%B0%B8%E5%BA%B7%E8%A1%9731%E5%B7%B712%E8%99%9F',
+          igUrl: 'https://www.instagram.com/p/DemoMoriCafe/',
+          igAuthor: '@taipei.cafe.radar',
+          igLikes: '1.8萬',
+          igCaptionHighlight: '永康街巷弄最難搶的開心果千層酥，宇治手刷抹茶拿鐵苦甜平衡剛剛好。',
+          description: '藏身永康街靜謐轉角的日系木質調茶室，主打京都宇治小山園手刷抹茶與每日限量現組的「焦糖開心果千層酥」。午後陽光斜灑在溫潤木桌上極具質感，近一週在 IG 美食圈瘋狂洗版，建議開門前 15 分鐘先登記候位。',
+          tags: ['開心果千層', '手刷抹茶', '永康街', '不限時'],
+          imageUrl: 'assets/cafe-matcha.jpg',
+          source: 'Muse IG 探索',
+          createdAt: '2026-12-10T09:30:00.000Z'
+        },
+        {
+          id: 'store-yuzu-ramen',
+          name: '柚見製麵所 Yuzu Ramen',
+          category: '特色拉麵',
+          address: '台北市中山區中山北路二段20巷8號',
+          lat: 25.0539,
+          lng: 121.5218,
+          googleRating: 4.7,
+          googleReviewCount: 2190,
+          googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E5%B8%82%E4%B8%AD%E5%B1%B1%E5%8D%80%E4%B8%AD%E5%B1%B1%E5%8C%97%E8%B7%AF%E4%BA%8C%E6%AE%B520%E5%B7%B78%E8%99%9F',
+          igUrl: 'https://www.instagram.com/p/DemoYuzuRamen/',
+          igAuthor: '@ramen.hunter.tw',
+          igLikes: '2.4萬',
+          igCaptionHighlight: '清澈黃金雞湯配上直火炙燒叉燒，最後擠上高知柚子汁清爽到喝光整碗湯！',
+          description: '中山赤峰商圈排隊名店，以老母雞與昆布慢熬 12 小時的清澈黃金柚子鹽味湯底聞名。厚切豬五花經備長炭直火炙燒鎖住焦香，搭配自家製中細全粒粉麵條與流心糖心蛋，在 IG Reels 突破 40 萬次觀看。',
+          tags: ['柚子鹽拉麵', '炙燒叉燒', '中山美食', '自家製麵'],
+          imageUrl: 'assets/ramen-bowl.jpg',
+          source: 'Muse IG 探索',
+          createdAt: '2026-12-10T11:15:00.000Z'
+        },
+        {
+          id: 'store-bistro-amber',
+          name: '琥珀小館 Bistro Amber',
+          category: '義法餐酒',
+          address: '台北市大安區敦化南路一段161巷45號',
+          lat: 25.0427,
+          lng: 121.5515,
+          googleRating: 4.9,
+          googleReviewCount: 876,
+          googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E5%B8%82%E5%A4%A7%E5%AE%89%E5%8D%80%E6%95%A6%E5%8C%96%E5%8D%97%E8%B7%AF%E4%B8%80%E6%AE%B5161%E5%B7%B745%E8%99%9F',
+          igUrl: 'https://www.instagram.com/p/DemoBistroAmber/',
+          igAuthor: '@bistro.diary.tw',
+          igLikes: '1.5萬',
+          igCaptionHighlight: '東區最美約會自然酒餐酒館，現刨黑松露手工寬麵與無花果布拉塔必點。',
+          description: '主打南歐自然酒與每日手作生義大利麵的預約困難小館。招牌「現刨黑松露牛肝菌手工寬麵」蛋香濃郁且麵體彈牙，搭配當季新鮮無花果布拉塔起司與微醺橘酒，成為近期 IG 情侶約會與慶生口袋名單首選。',
+          tags: ['手工寬麵', '自然酒', '東區餐酒', '約會首選'],
+          imageUrl: 'assets/bistro-pasta.jpg',
+          source: 'Muse IG 探索',
+          createdAt: '2026-12-10T14:20:00.000Z'
+        },
+        {
+          id: 'store-solis-bakehouse',
+          name: '麥光烘焙室 Solis Bakehouse',
+          category: '職人烘焙',
+          address: '台北市松山區富錦街382號',
+          lat: 25.0604,
+          lng: 121.5608,
+          googleRating: 4.6,
+          googleReviewCount: 1635,
+          googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E5%B8%82%E6%9D%BE%E5%B1%B1%E5%8D%80%E5%AF%8C%E9%8C%A6%E8%A1%97382%E8%99%9F',
+          igUrl: 'https://www.instagram.com/p/DemoSolisBake/',
+          igAuthor: '@sweet.tooth.taipei',
+          igLikes: '3.1萬',
+          igCaptionHighlight: '富錦街林蔭下的法式千層聖地，出爐三十分鐘內焦糖可麗露與開心果丹麥必秒殺！',
+          description: '坐落民生社區綠蔭大道上的精品烘焙屋，嚴選法國艾許發酵奶油製作 27 層酥脆可頌與外脆內嫩的蘭姆香草可麗露。IG 打卡人氣王「西西里開心果丹麥」每日 11:00 與 15:00 兩波出爐，經常尚未開賣便湧現排隊人潮。',
+          tags: ['法式可頌', '焦糖可麗露', '富錦街', '限量出爐'],
+          imageUrl: 'assets/bakery-croissant.jpg',
+          source: 'Muse IG 探索',
+          createdAt: '2026-12-10T16:45:00.000Z'
+        }
+      ];
+
+      const SAMPLE_MUSE_PAYLOADS = [
+        {
+          name: '山嵐炭焙烏龍豆花',
+          category: '咖啡甜點',
+          address: '台北市大同區赤峰街49巷15號',
+          lat: 25.0558,
+          lng: 121.5204,
+          igUrl: 'https://www.instagram.com/p/MuseDemoOolong/',
+          igAuthor: '@chifeng.foodie',
+          igLikes: '2.9萬',
+          googleRating: 4.8,
+          googleReviewCount: 742,
+          igCaptionHighlight: '把阿里山炭焙烏龍做成細緻冰沙淋在手工鹽滷豆花上，夏天排隊也要吃！',
+          description: '赤峰街老宅改造的摩登甜品吧，以每日現磨非基改黃豆製作溫潤鹽滷豆花，搭配獨家炭焙烏龍茶湯冰沙與手工地瓜圓。IG 短影音單週破百萬瀏覽，成為中山區最新排隊名店。',
+          tags: ['烏龍豆花', '赤峰街', '老宅甜品']
+        },
+        {
+          name: '暮色燒鳥酒場 Kure Yakitori',
+          category: '特色料理',
+          address: '台北市大安區仁愛路四段300巷26弄11號',
+          lat: 25.0357,
+          lng: 121.5534,
+          igUrl: 'https://www.instagram.com/p/MuseDemoYakitori/',
+          igAuthor: '@taipei.nightbites',
+          igLikes: '1.9萬',
+          googleRating: 4.9,
+          googleReviewCount: 518,
+          igCaptionHighlight: '直火備長炭提燈燒鳥配雞白湯釜飯，坐在板前看師傅炭烤超療癒。',
+          description: '隱身信義安和巷弄的預約制炭火燒鳥割烹，嚴選桂丁土雞全雞分切，必點爆漿提燈、明太子雞菲力與現炊松露雞白湯釜飯，在 IG 饕客圈擁有極高回訪率。',
+          tags: ['炭火燒鳥', '信義安和', '預約制']
+        },
+        {
+          name: '白晝早午餐 Daylight Table',
+          category: '早午餐',
+          address: '台北市信義區忠孝東路四段553巷16弄8號',
+          lat: 25.0435,
+          lng: 121.5632,
+          igUrl: 'https://www.instagram.com/p/MuseDemoDaylight/',
+          igAuthor: '@brunch.tw.map',
+          igLikes: '2.2萬',
+          googleRating: 4.7,
+          googleReviewCount: 1120,
+          igCaptionHighlight: '松菸旁採光超美的澳式早午餐，焦糖布蕾法式吐司切開還會爆漿！',
+          description: '松菸文創園區旁的人氣澳式早午餐空間，挑高落地窗搭配奶油白牆面極好拍。招牌酸種酪梨水波蛋與焦糖炙燒布蕾法式吐司深受 IG 美食部落客推崇。',
+          tags: ['澳式早午餐', '松菸美食', '法式吐司']
+        }
+      ];
+
+      const STORAGE_KEYS = {
+        STORES: 'ig_place_muse_stores_v1',
+        GMAPS_KEY: 'ig_place_gmaps_key',
+        API_BASE: 'ig_place_api_base'
+      };
+
+      const state = {
+        stores: [],
+        activeStoreId: null,
+        searchQuery: '',
+        activeCategory: '全部',
+        sortBy: 'newest',
+        backendConnected: false,
+        apiBaseUrl: localStorage.getItem(STORAGE_KEYS.API_BASE) || '',
+        googleMapsKey: new URLSearchParams(location.search).get('gmaps_key') || localStorage.getItem(STORAGE_KEYS.GMAPS_KEY) || '',
+        useGoogleMapsJs: false,
+        samplePayloadIndex: 0
+      };
+
+      let googleMap = null;
+      let googleInfoWindow = null;
+      const googleMarkers = new Map();
+      let sseSource = null;
+
+      const $ = (sel) => document.querySelector(sel);
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function safeUrl(url) {
+        if (!url) return '';
+        const t = String(url).trim();
+        if (/^https?:\/\//i.test(t) || /^assets\//i.test(t) || /^data:image\//i.test(t)) return t;
+        return '';
+      }
+
+      function formatNumber(n) {
+        if (n === null || n === undefined || Number.isNaN(Number(n))) return '';
+        return Number(n).toLocaleString('zh-TW');
+      }
+
+      function showToast(message, type = 'success') {
+        const stack = $('#toast-stack');
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = message;
+        stack.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 200ms ease';
+          setTimeout(() => el.remove(), 220);
+        }, 3200);
+      }
+
+      async function copyText(text, label = '已複製') {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        showToast(label);
+      }
+
+      function getApiBase() {
+        if (state.apiBaseUrl) return state.apiBaseUrl.replace(/\/$/, '');
+        if (location.protocol === 'http:' || location.protocol === 'https:') return location.origin;
+        return '';
+      }
+
+      function normalizeStoreClient(raw) {
+        const pick = (...keys) => {
+          for (const k of keys) {
+            if (raw[k] !== undefined && raw[k] !== null && raw[k] !== '') return raw[k];
+          }
+          return undefined;
+        };
+        const name = String(pick('name', 'storeName', 'store_name', 'title', '店名', '店家名稱', '名称') || '').trim();
+        const address = String(pick('address', 'location', '地址', '店家地址') || '').trim();
+        if (!name || !address) throw new Error('請提供店家名稱 (name) 與地址 (address)');
+
+        const igUrl = String(pick('igUrl', 'ig_url', 'postUrl', 'post_url', 'sourceUrl', '貼文來源', '貼文連結', '贴文来源') || '').trim();
+        const rawAuthor = String(pick('igAuthor', 'ig_author', 'author', 'username', 'IG帳號', '帳號') || '').trim();
+        const igAuthor = rawAuthor ? (rawAuthor.startsWith('@') ? rawAuthor : `@${rawAuthor}`) : '@instagram';
+
+        const ratingRaw = pick('googleRating', 'google_rating', 'rating', 'score', 'google評分', 'Google評分', '評分');
+        const googleRating = ratingRaw !== undefined ? Math.min(5, Math.max(0, Number(ratingRaw))) : null;
+
+        const reviewRaw = pick('googleReviewCount', 'google_review_count', 'reviewCount', 'reviews', '評論數');
+        const googleReviewCount = reviewRaw !== undefined ? Math.max(0, parseInt(reviewRaw, 10) || 0) : null;
+
+        const latRaw = pick('lat', 'latitude', '緯度');
+        const lngRaw = pick('lng', 'lon', 'longitude', '經度');
+        const lat = latRaw !== undefined && Number.isFinite(Number(latRaw)) ? Number(latRaw) : null;
+        const lng = lngRaw !== undefined && Number.isFinite(Number(lngRaw)) ? Number(lngRaw) : null;
+
+        let tags = pick('tags', 'hashtags', '標籤');
+        if (typeof tags === 'string') tags = tags.split(/[,，#\s]+/).map((t) => t.trim()).filter(Boolean);
+        if (!Array.isArray(tags)) tags = [];
+
+        return {
+          id: String(pick('id') || `store-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`),
+          name,
+          category: String(pick('category', 'type', '分類', '類別') || '人氣精選').trim(),
+          address,
+          lat,
+          lng,
+          googleRating: Number.isFinite(googleRating) ? Number(googleRating.toFixed(1)) : null,
+          googleReviewCount,
+          googleMapsUrl: String(pick('googleMapsUrl', 'google_maps_url', 'mapsUrl') || '').trim() ||
+            `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${address}`)}`,
+          igUrl,
+          igAuthor,
+          igLikes: String(pick('igLikes', 'ig_likes', 'likes', '讚數') || '').trim(),
+          igCaptionHighlight: String(pick('igCaptionHighlight', 'ig_caption_highlight', 'highlight', '貼文摘要') || '').trim(),
+          description: String(pick('description', 'intro', 'summary', '店家介紹', '介紹', '店家介绍') || '由 Muse 自動收集的 IG 爆紅人氣店家。').trim(),
+          tags: tags.slice(0, 8),
+          imageUrl: String(pick('imageUrl', 'image_url', 'image', 'photo', '封面') || '').trim(),
+          source: String(pick('source', '資料來源') || 'Muse API').trim(),
+          createdAt: pick('createdAt') || new Date().toISOString()
+        };
+      }
+
+      async function geocodeWithGoogle(address) {
+        if (state.useGoogleMapsJs && window.google?.maps?.Geocoder) {
+          try {
+            const geocoder = new google.maps.Geocoder();
+            const res = await geocoder.geocode({ address });
+            if (res.results && res.results[0]?.geometry?.location) {
+              return {
+                lat: res.results[0].geometry.location.lat(),
+                lng: res.results[0].geometry.location.lng()
+              };
+            }
+          } catch { /* fallback below */ }
+        }
+        const base = getApiBase();
+        if (state.backendConnected && base) {
+          try {
+            const resp = await fetch(`${base}/api/geocode`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ address })
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data.ok && Number.isFinite(data.lat) && Number.isFinite(data.lng)) {
+                return { lat: data.lat, lng: data.lng };
+              }
+            }
+          } catch { /* ignore */ }
+        }
+        return null;
+      }
+
+      // ==================== DATA LAYER ====================
+      function saveLocalStores() {
+        try { localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(state.stores)); } catch {}
+      }
+
+      function loadLocalStores() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.STORES);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch {}
+        return DEFAULT_SEED_STORES.map((s) => ({ ...s }));
+      }
+
+      async function checkBackendAndLoad() {
+        const base = getApiBase();
+        if (base) {
+          try {
+            const [healthRes, storesRes, cfgRes] = await Promise.all([
+              fetch(`${base}/api/health`),
+              fetch(`${base}/api/stores`),
+              fetch(`${base}/api/config`).catch(() => null)
+            ]);
+            if (healthRes.ok && storesRes.ok) {
+              const storesJson = await storesRes.json();
+              state.backendConnected = true;
+              state.stores = Array.isArray(storesJson.stores) ? storesJson.stores : [];
+              if (cfgRes && cfgRes.ok) {
+                const cfg = await cfgRes.json();
+                if (!state.googleMapsKey && cfg.googleMapsApiKey) {
+                  state.googleMapsKey = cfg.googleMapsApiKey;
+                }
+              }
+              updateSyncBadge(true);
+              connectSse(base);
+              return;
+            }
+          } catch {}
+        }
+        state.backendConnected = false;
+        state.stores = loadLocalStores();
+        updateSyncBadge(false);
+      }
+
+      function updateSyncBadge(connected) {
+        const dot = $('#sync-status-dot');
+        const text = $('#sync-status-text');
+        if (connected) {
+          dot.classList.remove('local');
+          text.textContent = 'Muse API 即時同步已連線';
+        } else {
+          dot.classList.add('local');
+          text.textContent = '單檔模式（支援 window.MuseAPI / 本地儲存）';
+        }
+        refreshApiDocsText();
+      }
+
+      function connectSse(base) {
+        if (sseSource) sseSource.close();
+        try {
+          sseSource = new EventSource(`${base}/api/events`);
+          sseSource.addEventListener('stores_changed', async (evt) => {
+            try {
+              const payload = JSON.parse(evt.data);
+              const resp = await fetch(`${base}/api/stores`);
+              if (resp.ok) {
+                const data = await resp.json();
+                state.stores = data.stores || [];
+                renderAll();
+                if (payload.created && payload.created.length > 0) {
+                  const newest = payload.created[0];
+                  showToast(`Muse 推送新店家：${newest.name}`);
+                  focusStore(newest.id, { scrollCard: true });
+                }
+              }
+            } catch {}
+          });
+        } catch {}
+      }
+
+      async function ingestStores(payload, { focusFirst = true } = {}) {
+        const items = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload.stores)
+            ? payload.stores
+            : Array.isArray(payload.items)
+              ? payload.items
+              : [payload];
+
+        const base = getApiBase();
+        if (state.backendConnected && base) {
+          try {
+            const resp = await fetch(`${base}/api/stores`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            const rawText = await resp.text();
+            let data = null;
+            try { data = JSON.parse(rawText); } catch {}
+            if (resp.ok && data && data.ok) {
+              const listResp = await fetch(`${base}/api/stores`);
+              if (listResp.ok) {
+                const listJson = await listResp.json();
+                state.stores = listJson.stores || [];
+              }
+              renderAll();
+              const target = (data.created && data.created[0]) || (data.updated && data.updated[0]);
+              if (focusFirst && target) focusStore(target.id, { scrollCard: true });
+              return data;
+            }
+            if (data && data.error) throw new Error(data.error);
+          } catch (err) {
+            if (err.message && !/Failed to fetch/i.test(err.message)) throw err;
+          }
+        }
+
+        const added = [];
+        for (const raw of items) {
+          const normalized = normalizeStoreClient(raw);
+          if (normalized.lat === null || normalized.lng === null) {
+            const geo = await geocodeWithGoogle(normalized.address);
+            if (geo) {
+              normalized.lat = geo.lat;
+              normalized.lng = geo.lng;
+            }
+          }
+          const existingIdx = state.stores.findIndex(
+            (s) =>
+              s.id === normalized.id ||
+              (normalized.igUrl && s.igUrl && s.igUrl === normalized.igUrl) ||
+              (s.name === normalized.name && s.address === normalized.address)
+          );
+          if (existingIdx >= 0) {
+            state.stores[existingIdx] = { ...state.stores[existingIdx], ...normalized, id: state.stores[existingIdx].id };
+            added.push(state.stores[existingIdx]);
+          } else {
+            state.stores.unshift(normalized);
+            added.push(normalized);
+          }
+        }
+        saveLocalStores();
+        renderAll();
+        if (focusFirst && added[0]) focusStore(added[0].id, { scrollCard: true });
+        return { ok: true, createdCount: added.length, created: added };
+      }
+
+      async function deleteStoreById(storeId) {
+        const base = getApiBase();
+        if (state.backendConnected && base) {
+          try {
+            await fetch(`${base}/api/stores/${encodeURIComponent(storeId)}`, { method: 'DELETE' });
+          } catch {}
+        }
+        state.stores = state.stores.filter((s) => s.id !== storeId);
+        if (!state.backendConnected) saveLocalStores();
+        if (state.activeStoreId === storeId) {
+          state.activeStoreId = state.stores[0]?.id || null;
+        }
+        renderAll();
+        showToast('已移除該店家');
+      }
+
+      // ==================== FILTER & SORT ====================
+      function getFilteredStores() {
+        const q = state.searchQuery.trim().toLowerCase();
+        let list = state.stores.filter((s) => {
+          if (state.activeCategory !== '全部' && s.category !== state.activeCategory) return false;
+          if (!q) return true;
+          return [s.name, s.address, s.description, s.igAuthor, s.category, ...(s.tags || [])]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q));
+        });
+        if (state.sortBy === 'rating') list = [...list].sort((a, b) => (b.googleRating || 0) - (a.googleRating || 0));
+        else if (state.sortBy === 'reviews') list = [...list].sort((a, b) => (b.googleReviewCount || 0) - (a.googleReviewCount || 0));
+        else list = [...list].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        return list;
+      }
+
+      // ==================== 100% OFFICIAL GOOGLE MAPS ENGINE ====================
+      function buildPinSvgIcon(rating, isActive) {
+        const fill = isActive ? '#C84B31' : '#1C1917';
+        const stroke = '#FFFFFF';
+        const label = rating !== null ? rating.toFixed(1) : 'IG';
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="54" height="44" viewBox="0 0 54 44">
+          <rect x="3" y="2" width="48" height="28" rx="14" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
+          <path d="M21 29 L27 40 L33 29 Z" fill="${fill}"/>
+          <text x="27" y="20" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="700">★ ${label}</text>
+        </svg>`;
+        return {
+          url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+          scaledSize: new google.maps.Size(isActive ? 60 : 52, isActive ? 48 : 42),
+          anchor: new google.maps.Point(isActive ? 30 : 26, isActive ? 46 : 40)
+        };
+      }
+
+      function createInfoWindowHtml(store) {
+        const ratingStr = store.googleRating !== null ? `★ ${store.googleRating.toFixed(1)}` : '尚無評分';
+        const gmaps = safeUrl(store.googleMapsUrl) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.address)}`;
+        const ig = safeUrl(store.igUrl);
+        return `
+          <div class="gm-iw-card">
+            <div class="gm-iw-title">${escapeHtml(store.name)}</div>
+            <div class="gm-iw-meta"><strong style="color:#B45309;">${escapeHtml(ratingStr)}</strong> · ${escapeHtml(store.category || '人氣精選')}</div>
+            <div class="gm-iw-addr">${escapeHtml(store.address)}</div>
+            <div class="gm-iw-links">
+              <a class="gm-iw-btn" href="${escapeHtml(gmaps)}" target="_blank" rel="noopener noreferrer">Google 導航 ↗</a>
+              ${ig ? `<a class="gm-iw-btn" href="${escapeHtml(ig)}" target="_blank" rel="noopener noreferrer">IG 貼文 ↗</a>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      function loadGoogleMapsScript(apiKey) {
+        return new Promise((resolve, reject) => {
+          if (window.google && window.google.maps) return resolve();
+          const existing = document.getElementById('gmaps-sdk-script');
+          if (existing) existing.remove();
+
+          window.gm_authFailure = () => {
+            state.useGoogleMapsJs = false;
+            applyGoogleMapModeUI();
+            showToast('Google Maps API Key 驗證失敗，已自動切換為免金鑰 Google 地圖模式', 'error');
+          };
+
+          window.__igPlaceGoogleMapsReady = () => resolve();
+          const script = document.createElement('script');
+          script.id = 'gmaps-sdk-script';
+          script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&language=zh-TW&region=TW&callback=__igPlaceGoogleMapsReady`;
+          script.async = true;
+          script.onerror = () => reject(new Error('Google Maps JS API 載入失敗'));
+          document.head.appendChild(script);
+        });
+      }
+
+      async function activateGoogleMapsJs(apiKey) {
+        try {
+          await loadGoogleMapsScript(apiKey);
+          const container = $('#google-map');
+          if (!googleMap) {
+            googleMap = new google.maps.Map(container, {
+              center: { lat: 25.0445, lng: 121.5385 },
+              zoom: 13,
+              mapTypeControl: true,
+              streetViewControl: true,
+              fullscreenControl: false
+            });
+            googleInfoWindow = new google.maps.InfoWindow();
+          }
+          state.useGoogleMapsJs = true;
+          applyGoogleMapModeUI();
+          await renderGoogleMarkers(getFilteredStores());
+          fitGoogleMapBounds(getFilteredStores());
+        } catch (err) {
+          state.useGoogleMapsJs = false;
+          applyGoogleMapModeUI();
+          showToast('無法載入 Google Maps JS API，已保持使用官方 Google 地圖定位', 'error');
+        }
+      }
+
+      function applyGoogleMapModeUI() {
+        const jsEl = $('#google-map');
+        const embedEl = $('#google-embed-container');
+        const pill = $('#gmaps-mode-pill');
+        const fitBtn = $('#btn-fit-bounds');
+        const unlockBtn = $('#btn-unlock-multipin');
+
+        if (state.useGoogleMapsJs) {
+          jsEl.style.display = 'block';
+          embedEl.style.display = 'none';
+          pill.textContent = '原生多點標記模式';
+          pill.classList.remove('embed');
+          fitBtn.style.display = 'inline-flex';
+          unlockBtn.textContent = 'API Key 設定';
+          $('#gmaps-btn-label').textContent = 'Google Maps 已啟用';
+        } else {
+          jsEl.style.display = 'none';
+          embedEl.style.display = 'block';
+          pill.textContent = '官方 Google 地圖定位';
+          pill.classList.add('embed');
+          fitBtn.style.display = 'none';
+          unlockBtn.textContent = '輸入 Key 開啟多點插針';
+          $('#gmaps-btn-label').textContent = 'Google Maps API Key';
+          updateGoogleEmbedFrame();
+        }
+      }
+
+      function updateGoogleEmbedFrame() {
+        const active = state.stores.find((s) => s.id === state.activeStoreId) || state.stores[0];
+        const query = active ? `${active.name} ${active.address}` : '台北市大安區永康街';
+        const src = `https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=16&hl=zh-TW&output=embed`;
+        const frame = $('#google-embed-frame');
+        if (frame.dataset.currentQuery !== query) {
+          frame.dataset.currentQuery = query;
+          frame.src = src;
+        }
+      }
+
+      async function renderGoogleMarkers(stores) {
+        for (const m of googleMarkers.values()) m.setMap(null);
+        googleMarkers.clear();
+        if (!state.useGoogleMapsJs || !googleMap || !window.google?.maps) return;
+
+        for (const store of stores) {
+          if (!Number.isFinite(store.lat) || !Number.isFinite(store.lng)) {
+            const geo = await geocodeWithGoogle(store.address);
+            if (geo) {
+              store.lat = geo.lat;
+              store.lng = geo.lng;
+            }
+          }
+          if (!Number.isFinite(store.lat) || !Number.isFinite(store.lng)) continue;
+
+          const isActive = store.id === state.activeStoreId;
+          const marker = new google.maps.Marker({
+            position: { lat: store.lat, lng: store.lng },
+            map: googleMap,
+            title: `${store.name} (${store.address})`,
+            icon: buildPinSvgIcon(store.googleRating, isActive),
+            zIndex: isActive ? 999 : 100
+          });
+          marker.addListener('click', () => {
+            focusStore(store.id, { scrollCard: true });
+          });
+          googleMarkers.set(store.id, marker);
+        }
+      }
+
+      function fitGoogleMapBounds(stores) {
+        if (!state.useGoogleMapsJs || !googleMap || !window.google?.maps) return;
+        const valid = stores.filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng));
+        if (valid.length === 0) return;
+        const bounds = new google.maps.LatLngBounds();
+        valid.forEach((s) => bounds.extend({ lat: s.lat, lng: s.lng }));
+        googleMap.fitBounds(bounds, 64);
+        if (valid.length === 1) googleMap.setZoom(16);
+      }
+
+      function renderPinQuickBar(stores) {
+        const bar = $('#pin-quick-bar');
+        if (stores.length === 0) {
+          bar.innerHTML = '<span style="font-size:12px;color:var(--ink-muted);">尚無標記</span>';
+          return;
+        }
+        bar.innerHTML = stores
+          .map((s) => {
+            const active = s.id === state.activeStoreId;
+            const rating = s.googleRating !== null ? s.googleRating.toFixed(1) : 'NEW';
+            return `
+              <button type="button" class="pin-chip ${active ? 'active' : ''}" data-pin-chip="${escapeHtml(s.id)}">
+                <span class="chip-star">★ ${escapeHtml(rating)}</span>
+                <span>${escapeHtml(s.name)}</span>
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      function updateMapDock(store) {
+        const dock = $('#map-active-dock');
+        if (!store) {
+          dock.classList.add('hidden');
+          return;
+        }
+        dock.classList.remove('hidden');
+        $('#dock-name').textContent = store.name;
+        $('#dock-rating').textContent = store.googleRating !== null
+          ? `★ ${store.googleRating.toFixed(1)}${store.googleReviewCount ? ` (${formatNumber(store.googleReviewCount)})` : ''}`
+          : 'IG 新收錄';
+        $('#dock-addr').textContent = store.address;
+
+        const gmapsUrl = safeUrl(store.googleMapsUrl) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.address)}`;
+        $('#dock-gmaps-link').href = gmapsUrl;
+
+        const igLink = $('#dock-ig-link');
+        const igUrl = safeUrl(store.igUrl);
+        if (igUrl) {
+          igLink.style.display = 'inline';
+          igLink.href = igUrl;
+        } else {
+          igLink.style.display = 'none';
+        }
+
+        const thumb = $('#dock-thumb');
+        const imgUrl = safeUrl(store.imageUrl);
+        thumb.innerHTML = imgUrl
+          ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(store.name)}" />`
+          : escapeHtml(store.name.slice(0, 1));
+      }
+
+      function focusStore(storeId, { scrollCard = false } = {}) {
+        const store = state.stores.find((s) => s.id === storeId);
+        if (!store) return;
+        state.activeStoreId = store.id;
+
+        document.querySelectorAll('.store-card').forEach((c) => {
+          c.classList.toggle('active', c.dataset.storeId === store.id);
+        });
+        document.querySelectorAll('.pin-chip').forEach((c) => {
+          c.classList.toggle('active', c.dataset.pinChip === store.id);
+        });
+
+        if (scrollCard) {
+          document.querySelector(`.store-card[data-store-id="${CSS.escape(store.id)}"]`)
+            ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        updateMapDock(store);
+
+        if (state.useGoogleMapsJs && googleMap && window.google?.maps) {
+          for (const [id, marker] of googleMarkers.entries()) {
+            const st = state.stores.find((item) => item.id === id);
+            if (!st) continue;
+            const active = id === store.id;
+            marker.setIcon(buildPinSvgIcon(st.googleRating, active));
+            marker.setZIndex(active ? 999 : 100);
+          }
+          if (Number.isFinite(store.lat) && Number.isFinite(store.lng)) {
+            googleMap.panTo({ lat: store.lat, lng: store.lng });
+            if (googleMap.getZoom() < 15) googleMap.setZoom(16);
+            const targetMarker = googleMarkers.get(store.id);
+            if (targetMarker && googleInfoWindow) {
+              googleInfoWindow.setContent(createInfoWindowHtml(store));
+              googleInfoWindow.open(googleMap, targetMarker);
+            }
+          }
+        } else {
+          updateGoogleEmbedFrame();
+        }
+      }
+
+      // ==================== RENDER DIRECTORY ====================
+      function renderCategoryPills() {
+        const cats = ['全部', ...new Set(state.stores.map((s) => s.category).filter(Boolean))];
+        if (!cats.includes(state.activeCategory)) state.activeCategory = '全部';
+        $('#category-pills').innerHTML = cats
+          .map((cat) => `<button type="button" class="pill ${cat === state.activeCategory ? 'active' : ''}" data-category="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`)
+          .join('');
+      }
+
+      function renderStoreCards(stores) {
+        const listEl = $('#store-list');
+        $('#result-meta').textContent = `共 ${stores.length} 間爆紅店家`;
+
+        if (stores.length === 0) {
+          listEl.innerHTML = `
+            <div class="empty-state">
+              <h3>目前沒有符合條件的 IG 爆紅店家</h3>
+              <p>可清除篩選條件，或點擊右上角「Muse API 串接」模擬推送一筆新的 IG 店家。</p>
+              <button type="button" class="btn btn-primary" id="btn-empty-open-muse">模擬 Muse 推送</button>
+            </div>
+          `;
+          $('#btn-empty-open-muse')?.addEventListener('click', () => {
+            openModal('muse-modal');
+            switchModalTab('tab-muse-sim');
+          });
+          return;
+        }
+
+        listEl.innerHTML = stores
+          .map((store) => {
+            const isActive = store.id === state.activeStoreId;
+            const imgUrl = safeUrl(store.imageUrl);
+            const igUrl = safeUrl(store.igUrl);
+            const gmapsUrl = safeUrl(store.googleMapsUrl) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.address)}`;
+
+            return `
+              <article class="store-card ${isActive ? 'active' : ''}" data-store-id="${escapeHtml(store.id)}">
+                <div class="store-card-media">
+                  ${
+                    imgUrl
+                      ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(store.name)}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'store-card-monogram\\'><div class=\\'store-card-monogram-letter\\'>${escapeHtml(store.name.slice(0, 1))}</div></div>'" />`
+                      : `<div class="store-card-monogram"><div class="store-card-monogram-letter">${escapeHtml(store.name.slice(0, 1))}</div></div>`
+                  }
+                  <div class="media-badges">
+                    <span class="cat-tag">${escapeHtml(store.category || '人氣精選')}</span>
+                    <span class="source-tag">${escapeHtml(store.source || 'Muse API')}</span>
+                  </div>
+                </div>
+
+                <div class="store-card-body">
+                  <div class="card-top-row">
+                    <h2 class="store-name">${escapeHtml(store.name)}</h2>
+                    <div class="google-rating-box">
+                      <div class="rating-pill">
+                        <span class="star-icon">★</span>
+                        <span>${store.googleRating !== null ? store.googleRating.toFixed(1) : 'N/A'}</span>
+                      </div>
+                      <span class="review-count">
+                        ${store.googleReviewCount ? `Google ${formatNumber(store.googleReviewCount)} 則評論` : 'Google 評分'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="meta-stack">
+                    <div class="meta-row">
+                      <span class="meta-icon ig" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="20" x="2" y="2" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                      </span>
+                      <div class="meta-content">
+                        <div>
+                          <span class="meta-label">貼文來源</span>
+                          <span class="ig-author">${escapeHtml(store.igAuthor || '@instagram')}</span>
+                          ${store.igLikes ? `<span class="ig-likes">♥ ${escapeHtml(store.igLikes)}</span>` : ''}
+                        </div>
+                        ${igUrl ? `<a class="inline-link" href="${escapeHtml(igUrl)}" target="_blank" rel="noopener noreferrer">查看 IG 貼文 ↗</a>` : ''}
+                      </div>
+                    </div>
+
+                    <div class="meta-row">
+                      <span class="meta-icon pin" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                      </span>
+                      <div class="meta-content">
+                        <div>
+                          <span class="meta-label">地址</span>
+                          <span>${escapeHtml(store.address)}</span>
+                        </div>
+                        <button type="button" class="copy-mini-btn" data-copy-addr="${escapeHtml(store.address)}">複製</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  ${store.igCaptionHighlight ? `<blockquote class="ig-quote">「${escapeHtml(store.igCaptionHighlight)}」</blockquote>` : ''}
+
+                  <div class="store-desc-heading">店家介紹</div>
+                  <p class="store-description">${escapeHtml(store.description || '暫無介紹')}</p>
+
+                  ${store.tags && store.tags.length ? `<div class="tag-row">${store.tags.map((t) => `<span class="tag-chip">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+
+                  <div class="card-footer">
+                    <div class="card-footer-left">
+                      <button type="button" class="btn btn-sm locate-btn" data-locate-id="${escapeHtml(store.id)}">
+                        在 Google 地圖定位
+                      </button>
+                      <a class="btn btn-secondary btn-sm" href="${escapeHtml(gmapsUrl)}" target="_blank" rel="noopener noreferrer">
+                        Google 導航 ↗
+                      </a>
+                    </div>
+                    <button type="button" class="delete-btn" data-delete-id="${escapeHtml(store.id)}" title="移除此店家" aria-label="移除 ${escapeHtml(store.name)}">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      function renderAll() {
+        renderCategoryPills();
+        const filtered = getFilteredStores();
+        renderPinQuickBar(filtered);
+        renderStoreCards(filtered);
+        if (state.useGoogleMapsJs) {
+          renderGoogleMarkers(filtered);
+        } else {
+          updateGoogleEmbedFrame();
+        }
+        const active = state.stores.find((s) => s.id === state.activeStoreId);
+        if (active) updateMapDock(active);
+      }
+
+      // ==================== MODALS & DOCS ====================
+      function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+      function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+
+      function switchModalTab(tabId) {
+        document.querySelectorAll('#muse-modal .modal-tab').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === tabId);
+        });
+        document.querySelectorAll('#muse-modal .tab-pane').forEach((pane) => {
+          pane.classList.toggle('active', pane.id === tabId);
+        });
+      }
+
+      function refreshApiDocsText() {
+        const base = getApiBase() || 'http://localhost:3000';
+        const endpoint = `${base}/api/muse/webhook`;
+        $('#endpoint-url-display').textContent = endpoint;
+        const s = SAMPLE_MUSE_PAYLOADS[0];
+        $('#curl-example-code').textContent = `curl -X POST "${endpoint}" \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify({
+          name: s.name,
+          address: s.address,
+          igUrl: s.igUrl,
+          igAuthor: s.igAuthor,
+          googleRating: s.googleRating,
+          googleReviewCount: s.googleReviewCount,
+          description: s.description,
+          category: s.category,
+          tags: s.tags
+        }, null, 2)}'`;
+      }
+
+      function loadSampleIntoSimulator() {
+        const s = SAMPLE_MUSE_PAYLOADS[state.samplePayloadIndex % SAMPLE_MUSE_PAYLOADS.length];
+        state.samplePayloadIndex += 1;
+        $('#muse-json-input').value = JSON.stringify(s, null, 2);
+      }
+
+      // ==================== PUBLIC MUSE JS API ====================
+      window.MuseAPI = {
+        version: '1.1.0',
+        addStore: (store) => ingestStores(store, { focusFirst: true }),
+        addStores: (stores) => ingestStores(Array.isArray(stores) ? stores : [stores], { focusFirst: true }),
+        getStores: () => state.stores.map((s) => ({ ...s })),
+        removeStore: (id) => deleteStoreById(id),
+        focusStore: (id) => focusStore(id, { scrollCard: true }),
+        setGoogleMapsKey: (key) => {
+          state.googleMapsKey = String(key || '').trim();
+          if (state.googleMapsKey) {
+            localStorage.setItem(STORAGE_KEYS.GMAPS_KEY, state.googleMapsKey);
+            activateGoogleMapsJs(state.googleMapsKey);
+          } else {
+            localStorage.removeItem(STORAGE_KEYS.GMAPS_KEY);
+            state.useGoogleMapsJs = false;
+            applyGoogleMapModeUI();
+          }
+        }
+      };
+
+      window.addEventListener('message', async (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'MUSE_ADD_STORE' || msg.type === 'MUSE_ADD_STORES') {
+          try {
+            const res = await ingestStores(msg.payload || msg.stores || msg.store, { focusFirst: true });
+            showToast(`透過 postMessage 接收了 ${res.createdCount || 1} 間 IG 店家`);
+            event.source?.postMessage?.({ type: 'MUSE_ACK', ok: true, result: res }, '*');
+          } catch (err) {
+            event.source?.postMessage?.({ type: 'MUSE_ACK', ok: false, error: err.message }, '*');
+          }
+        }
+      });
+
+      async function checkUrlImport() {
+        const encoded = new URLSearchParams(location.search).get('muse_data');
+        if (!encoded) return;
+        try {
+          await ingestStores(JSON.parse(decodeURIComponent(encoded)), { focusFirst: true });
+          showToast('已從網址參數匯入 Muse 店家資料');
+        } catch {}
+      }
+
+      // ==================== EVENTS ====================
+      function bindEvents() {
+        const searchInput = $('#search-input');
+        const searchClear = $('#search-clear');
+        searchInput.addEventListener('input', () => {
+          state.searchQuery = searchInput.value;
+          searchClear.classList.toggle('visible', Boolean(state.searchQuery));
+          renderAll();
+        });
+        searchClear.addEventListener('click', () => {
+          searchInput.value = '';
+          state.searchQuery = '';
+          searchClear.classList.remove('visible');
+          renderAll();
+        });
+
+        $('#sort-select').addEventListener('change', (e) => {
+          state.sortBy = e.target.value;
+          renderAll();
+        });
+
+        $('#category-pills').addEventListener('click', (e) => {
+          const pill = e.target.closest('.pill');
+          if (!pill) return;
+          state.activeCategory = pill.dataset.category;
+          renderAll();
+          fitGoogleMapBounds(getFilteredStores());
+        });
+
+        $('#pin-quick-bar').addEventListener('click', (e) => {
+          const chip = e.target.closest('[data-pin-chip]');
+          if (!chip) return;
+          focusStore(chip.dataset.pinChip, { scrollCard: true });
+        });
+
+        $('#store-list').addEventListener('click', async (e) => {
+          const copyBtn = e.target.closest('[data-copy-addr]');
+          if (copyBtn) {
+            e.stopPropagation();
+            copyText(copyBtn.dataset.copyAddr, '已複製店家地址');
+            return;
+          }
+          const deleteBtn = e.target.closest('[data-delete-id]');
+          if (deleteBtn) {
+            e.stopPropagation();
+            await deleteStoreById(deleteBtn.dataset.deleteId);
+            return;
+          }
+          const locateBtn = e.target.closest('[data-locate-id]');
+          if (locateBtn) {
+            e.stopPropagation();
+            focusStore(locateBtn.dataset.locateId, { scrollCard: false });
+            if (window.innerWidth <= 960) setMobileView('map');
+            return;
+          }
+          if (e.target.closest('a')) return;
+          const card = e.target.closest('.store-card');
+          if (card) focusStore(card.dataset.storeId, { scrollCard: false });
+        });
+
+        $('#btn-fit-bounds').addEventListener('click', () => fitGoogleMapBounds(getFilteredStores()));
+        $('#dock-close-btn').addEventListener('click', () => $('#map-active-dock').classList.add('hidden'));
+
+        const setMobileView = (view) => {
+          $('#workspace').dataset.mobileView = view;
+          $('#mobile-tab-map').classList.toggle('active', view === 'map');
+          $('#mobile-tab-list').classList.toggle('active', view === 'list');
+        };
+        $('#mobile-tab-map').addEventListener('click', () => setMobileView('map'));
+        $('#mobile-tab-list').addEventListener('click', () => setMobileView('list'));
+
+        const openGmapsSettings = () => {
+          $('#input-gmaps-key').value = state.googleMapsKey;
+          $('#input-api-base').value = state.apiBaseUrl;
+          openModal('gmaps-modal');
+        };
+        $('#btn-google-settings').addEventListener('click', openGmapsSettings);
+        $('#btn-unlock-multipin').addEventListener('click', openGmapsSettings);
+
+        $('#btn-open-muse-modal').addEventListener('click', () => {
+          refreshApiDocsText();
+          openModal('muse-modal');
+        });
+
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+        document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) backdrop.classList.remove('open');
+          });
+        });
+
+        document.querySelectorAll('#muse-modal .modal-tab').forEach((btn) => {
+          btn.addEventListener('click', () => switchModalTab(btn.dataset.tab));
+        });
+
+        $('#btn-copy-endpoint').addEventListener('click', () => copyText($('#endpoint-url-display').textContent, '已複製 Muse Webhook 端點'));
+        $('#btn-copy-curl').addEventListener('click', () => copyText($('#curl-example-code').textContent, '已複製 cURL 測試指令'));
+        $('#btn-load-sample-payload').addEventListener('click', loadSampleIntoSimulator);
+
+        $('#btn-send-muse-payload').addEventListener('click', async () => {
+          const btn = $('#btn-send-muse-payload');
+          let parsed;
+          try { parsed = JSON.parse($('#muse-json-input').value.trim()); } catch {
+            return showToast('JSON 格式有誤，請檢查語法', 'error');
+          }
+          btn.disabled = true;
+          btn.textContent = '推送與定位中…';
+          try {
+            await ingestStores(parsed, { focusFirst: true });
+            closeModal('muse-modal');
+            showToast('Muse 資料推送成功，已於 Google 地圖定位！');
+          } catch (err) {
+            showToast(err.message || '推送失敗', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '模擬 Muse 推送至 Google 地圖';
+          }
+        });
+
+        $('#manual-add-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const btn = $('#btn-submit-manual');
+          const fd = new FormData(e.target);
+          const payload = {
+            name: fd.get('name'),
+            category: fd.get('category'),
+            address: fd.get('address'),
+            igUrl: fd.get('igUrl'),
+            igAuthor: fd.get('igAuthor'),
+            googleRating: fd.get('googleRating') ? Number(fd.get('googleRating')) : undefined,
+            googleReviewCount: fd.get('googleReviewCount') ? Number(fd.get('googleReviewCount')) : undefined,
+            description: fd.get('description'),
+            imageUrl: fd.get('imageUrl'),
+            source: '手動收錄'
+          };
+          btn.disabled = true;
+          btn.textContent = '定位中…';
+          try {
+            await ingestStores(payload, { focusFirst: true });
+            e.target.reset();
+            closeModal('muse-modal');
+            showToast(`已加入「${payload.name}」並於 Google 地圖定位`);
+          } catch (err) {
+            showToast(err.message || '新增失敗', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '加入並於 Google 地圖插針';
+          }
+        });
+
+        $('#btn-save-settings').addEventListener('click', async () => {
+          const key = $('#input-gmaps-key').value.trim();
+          const apiBase = $('#input-api-base').value.trim();
+
+          state.apiBaseUrl = apiBase;
+          if (apiBase) localStorage.setItem(STORAGE_KEYS.API_BASE, apiBase);
+          else localStorage.removeItem(STORAGE_KEYS.API_BASE);
+
+          state.googleMapsKey = key;
+          if (key) {
+            localStorage.setItem(STORAGE_KEYS.GMAPS_KEY, key);
+            await activateGoogleMapsJs(key);
+          } else {
+            localStorage.removeItem(STORAGE_KEYS.GMAPS_KEY);
+            state.useGoogleMapsJs = false;
+            applyGoogleMapModeUI();
+          }
+
+          await checkBackendAndLoad();
+          renderAll();
+          closeModal('gmaps-modal');
+          showToast('Google Maps 設定已套用');
+        });
+
+        $('#btn-clear-gmaps-key').addEventListener('click', () => {
+          $('#input-gmaps-key').value = '';
+          localStorage.removeItem(STORAGE_KEYS.GMAPS_KEY);
+          state.googleMapsKey = '';
+          state.useGoogleMapsJs = false;
+          applyGoogleMapModeUI();
+          showToast('已切換回免金鑰官方 Google 地圖模式');
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
+          }
+        });
+      }
+
+      // ==================== INIT ====================
+      async function init() {
+        bindEvents();
+        loadSampleIntoSimulator();
+        await checkBackendAndLoad();
+        await checkUrlImport();
+
+        if (state.stores.length > 0 && !state.activeStoreId) {
+          state.activeStoreId = state.stores[0].id;
+        }
+
+        renderAll();
+        if (state.googleMapsKey) {
+          await activateGoogleMapsJs(state.googleMapsKey);
+        } else {
+          applyGoogleMapModeUI();
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

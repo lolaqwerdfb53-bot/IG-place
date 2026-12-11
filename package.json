@@ -1,0 +1,21 @@
+{
+  "name": "ig-place-muse-map",
+  "version": "1.0.0",
+  "description": "IG 爆紅店家地圖與 Mate Muse API 串接平台",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "instagram",
+    "google-maps",
+    "muse-api",
+    "food-map",
+    "webhook"
+  ],
+  "license": "MIT"
+}

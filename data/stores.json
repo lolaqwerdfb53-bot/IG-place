@@ -1,0 +1,102 @@
+[
+  {
+    "id": "store-mori-cafe",
+    "name": "森日茶室 Mori Cafe",
+    "category": "咖啡甜點",
+    "address": "台北市大安區永康街31巷12號",
+    "lat": 25.0315,
+    "lng": 121.5299,
+    "googleRating": 4.8,
+    "googleReviewCount": 1248,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E5%B8%82%E5%A4%A7%E5%AE%89%E5%8D%80%E6%B0%B8%E5%BA%B7%E8%A1%9731%E5%B7%B712%E8%99%9F",
+    "igUrl": "https://www.instagram.com/p/DemoMoriCafe/",
+    "igAuthor": "@taipei.cafe.radar",
+    "igLikes": "1.8萬",
+    "igCaptionHighlight": "永康街巷弄最難搶的開心果千層酥，宇治手刷抹茶拿鐵苦甜平衡剛剛好。",
+    "description": "藏身永康街靜謐轉角的日系木質調茶室，主打京都宇治小山園手刷抹茶與每日限量現組的「焦糖開心果千層酥」。午後陽光斜灑在溫潤木桌上極具質感，近一週在 IG 美食圈瘋狂洗版，建議開門前 15 分鐘先登記候位。",
+    "tags": [
+      "開心果千層",
+      "手刷抹茶",
+      "永康街",
+      "不限時"
+    ],
+    "imageUrl": "assets/cafe-matcha.jpg",
+    "source": "Muse IG 探索",
+    "createdAt": "2026-12-10T09:30:00.000Z"
+  },
+  {
+    "id": "store-yuzu-ramen",
+    "name": "柚見製麵所 Yuzu Ramen",
+    "category": "特色拉麵",
+    "address": "台北市中山區中山北路二段20巷8號",
+    "lat": 25.0539,
+    "lng": 121.5218,
+    "googleRating": 4.7,
+    "googleReviewCount": 2190,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E5%B8%82%E4%B8%AD%E5%B1%B1%E5%8D%80%E4%B8%AD%E5%B1%B1%E5%8C%97%E8%B7%AF%E4%BA%8C%E6%AE%B520%E5%B7%B78%E8%99%9F",
+    "igUrl": "https://www.instagram.com/p/DemoYuzuRamen/",
+    "igAuthor": "@ramen.hunter.tw",
+    "igLikes": "2.4萬",
+    "igCaptionHighlight": "清澈黃金雞湯配上直火炙燒叉燒，最後擠上高知柚子汁清爽到喝光整碗湯！",
+    "description": "中山赤峰商圈排隊名店，以老母雞與昆布慢熬 12 小時的清澈黃金柚子鹽味湯底聞名。厚切豬五花經備長炭直火炙燒鎖住焦香，搭配自家製中細全粒粉麵條與流心糖心蛋，在 IG Reels 突破 40 萬次觀看。",
+    "tags": [
+      "柚子鹽拉麵",
+      "炙燒叉燒",
+      "中山美食",
+      "自家製麵"
+    ],
+    "imageUrl": "assets/ramen-bowl.jpg",
+    "source": "Muse IG 探索",
+    "createdAt": "2026-12-10T11:15:00.000Z"
+  },
+  {
+    "id": "store-bistro-amber",
+    "name": "琥珀小館 Bistro Amber",
+    "category": "義法餐酒",
+    "address": "台北市大安區敦化南路一段161巷45號",
+    "lat": 25.0427,
+    "lng": 121.5515,
+    "googleRating": 4.9,
+    "googleReviewCount": 876,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E5%B8%82%E5%A4%A7%E5%AE%89%E5%8D%80%E6%95%A6%E5%8C%96%E5%8D%97%E8%B7%AF%E4%B8%80%E6%AE%B5161%E5%B7%B745%E8%99%9F",
+    "igUrl": "https://www.instagram.com/p/DemoBistroAmber/",
+    "igAuthor": "@bistro.diary.tw",
+    "igLikes": "1.5萬",
+    "igCaptionHighlight": "東區最美約會自然酒餐酒館，現刨黑松露手工寬麵與無花果布拉塔必點。",
+    "description": "主打南歐自然酒與每日手作生義大利麵的預約困難小館。招牌「現刨黑松露牛肝菌手工寬麵」蛋香濃郁且麵體彈牙，搭配當季新鮮無花果布拉塔起司與微醺橘酒，成為近期 IG 情侶約會與慶生口袋名單首選。",
+    "tags": [
+      "手工寬麵",
+      "自然酒",
+      "東區餐酒",
+      "約會首選"
+    ],
+    "imageUrl": "assets/bistro-pasta.jpg",
+    "source": "Muse IG 探索",
+    "createdAt": "2026-12-10T14:20:00.000Z"
+  },
+  {
+    "id": "store-solis-bakehouse",
+    "name": "麥光烘焙室 Solis Bakehouse",
+    "category": "職人烘焙",
+    "address": "台北市松山區富錦街382號",
+    "lat": 25.0604,
+    "lng": 121.5608,
+    "googleRating": 4.6,
+    "googleReviewCount": 1635,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E5%B8%82%E6%9D%BE%E5%B1%B1%E5%8D%80%E5%AF%8C%E9%8C%A6%E8%A1%97382%E8%99%9F",
+    "igUrl": "https://www.instagram.com/p/DemoSolisBake/",
+    "igAuthor": "@sweet.tooth.taipei",
+    "igLikes": "3.1萬",
+    "igCaptionHighlight": "富錦街林蔭下的法式千層聖地，出爐三十分鐘內焦糖可麗露與開心果丹麥必秒殺！",
+    "description": "坐落民生社區綠蔭大道上的精品烘焙屋，嚴選法國艾許發酵奶油製作 27 層酥脆可頌與外脆內嫩的蘭姆香草可麗露。IG 打卡人氣王「西西里開心果丹麥」每日 11:00 與 15:00 兩波出爐，經常尚未開賣便湧現排隊人潮。",
+    "tags": [
+      "法式可頌",
+      "焦糖可麗露",
+      "富錦街",
+      "限量出爐"
+    ],
+    "imageUrl": "assets/bakery-croissant.jpg",
+    "source": "Muse IG 探索",
+    "createdAt": "2026-12-10T16:45:00.000Z"
+  }
+]
